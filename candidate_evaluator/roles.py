@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from . import peeko, peeko2, safegold_performance_marketer as safegold_marketing
-from .cardboard import CARDBOARD_ROLE_KEY, CARDBOARD_ROLE_LABEL, build_cardboard_role
+from .cardboard import (
+    CARDBOARD_ROLE_KEY, CARDBOARD_ROLE_LABEL, CARDBOARD_RUBRICS, CARDBOARD_SOCIAL_ROLE_KEY,
+    CARDBOARD_SOCIAL_ROLE_LABEL, build_cardboard_role,
+)
 from .constants import SOURCE_COLUMNS
 from .evidence import (
     CUSTOM_EVIDENCE_SOURCES,
@@ -82,7 +85,7 @@ class RoleProfile:
         """Fields requiring judgement rather than deterministic application code."""
         calculated = {self.total_column, self.outcome_column}
         calculated.update(column for column in self.grading_columns if column.endswith("— Years and Months"))
-        calculated.update({"Current Company", "Current Title"})
+        calculated.update({"Current Company", "Current Title", "Current company", "Current title"})
         calculated.update((self.component_scoring or {}).keys())
         return [column for column in self.grading_columns if column not in calculated]
 
@@ -1345,6 +1348,7 @@ def role_options() -> dict[str, str]:
     return {
         **{profile.label: profile.key for profile in ROLE_PROFILES.values()},
         CARDBOARD_ROLE_LABEL: CARDBOARD_ROLE_KEY,
+        CARDBOARD_SOCIAL_ROLE_LABEL: CARDBOARD_SOCIAL_ROLE_KEY,
         "Custom Role": CUSTOM_ROLE_KEY,
     }
 
@@ -1352,8 +1356,8 @@ def role_options() -> dict[str, str]:
 def get_role_profile(
     role_key: Optional[str], custom_config: Optional[dict[str, Any]] = None, *, rubric_text: str | None = None
 ) -> RoleProfile:
-    if role_key == CARDBOARD_ROLE_KEY:
-        return build_cardboard_role(rubric_text)
+    if role_key in CARDBOARD_RUBRICS:
+        return build_cardboard_role(rubric_text, role_key=role_key)
     if role_key == CUSTOM_ROLE_KEY:
         return build_custom_role_profile(custom_config or DEFAULT_CUSTOM_ROLE_CONFIG)
     return ROLE_PROFILES.get(role_key or DEFAULT_ROLE_KEY, ROLE_PROFILES[DEFAULT_ROLE_KEY])
