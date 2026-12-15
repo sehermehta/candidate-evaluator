@@ -18,7 +18,7 @@ except ImportError:  # pragma: no cover - non-Unix fallback
 from . import safegold_performance_marketer as safegold_marketing
 from .constants import OUTPUTS_DIR, RUNS_DIR
 from .providers import DEFAULT_PROVIDER_KEY, get_provider
-from .cardboard import CARDBOARD_ROLE_KEY
+from .cardboard import CARDBOARD_RUBRICS
 from .roles import DEFAULT_ROLE_KEY, RoleProfile, get_role_profile, prepare_output_rows
 from .validation import normalize_rationale_row
 
@@ -41,7 +41,7 @@ def init_run(
     provider_key: str = DEFAULT_PROVIDER_KEY,
     reasoning_effort: str = "none",
 ) -> Path:
-    if role_key == CARDBOARD_ROLE_KEY:
+    if role_key in CARDBOARD_RUBRICS:
         get_role_profile(role_key, rubric_text=rubric_text)
     path = run_dir(run_id)
     path.mkdir(parents=True, exist_ok=True)
@@ -435,7 +435,7 @@ def completed_preview_rows(run_id: str, role_key: Optional[str] = None) -> list[
 def role_for_run(run_id: str, override_role_key: Optional[str] = None) -> RoleProfile:
     status = load_status(run_id)
     role_key = override_role_key or status.get("role", DEFAULT_ROLE_KEY)
-    if role_key == CARDBOARD_ROLE_KEY:
+    if role_key in CARDBOARD_RUBRICS:
         rubric_text = (run_dir(run_id) / "rubric.md").read_text(encoding="utf-8")
         return get_role_profile(role_key, rubric_text=rubric_text)
     role = get_role_profile(role_key, status.get("custom_role_config"))

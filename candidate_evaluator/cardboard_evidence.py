@@ -198,11 +198,17 @@ def evidence_sources(evidence: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def current_company_and_title(candidate: dict[str, Any]) -> tuple[str, str]:
+def current_company_and_title(candidate: dict[str, Any], *, fallback_to_start: bool = False) -> tuple[str, str]:
     roles = candidate["cardboard_evidence"]["experiences"]
     current = [role for role in roles if role["is_current"] and not _date_bounds(role["end_date"])]
     choices = current or [role for role in roles if _date_bounds(role["end_date"])]
     date_key = "start_date" if current else "end_date"
+    if fallback_to_start and not choices:
+        choices = roles
+        date_key = "start_date"
+        if not any(_date_bounds(role[date_key]) for role in choices):
+            choices = roles[:1]
+            current = choices
     dated = [(role, _date_bounds(role[date_key])) for role in choices]
     latest_earliest = max((bounds[0] for _, bounds in dated if bounds), default=date.min)
     finalists = [

@@ -42,7 +42,7 @@ from candidate_evaluator.progress import (
     set_current,
 )
 from candidate_evaluator.providers import DEEPSEEK_PROVIDER_KEY, DEFAULT_PROVIDER_KEY, get_provider, provider_options
-from candidate_evaluator.cardboard import CARDBOARD_ROLE_KEY, CARDBOARD_RUBRIC
+from candidate_evaluator.cardboard import CARDBOARD_RUBRICS, CARDBOARD_SOCIAL_ROLE_KEY, SOCIAL_CONTEXT_COLUMNS
 from candidate_evaluator.rubric_contract import rubric_input_issue
 from candidate_evaluator.roles import (
     CARDBOARD_BACKEND_ROLE_KEY,
@@ -384,7 +384,7 @@ def _default_rubric_path(role_key: str) -> str:
         "safegold": "safegold.md",
         "lucio": "lucio.md",
         COPYWRITER_ROLE_KEY: "lucio_copywriter.md",
-        CARDBOARD_ROLE_KEY: CARDBOARD_RUBRIC.name,
+        **{key: path.name for key, path in CARDBOARD_RUBRICS.items()},
     }
     if role_key in bundled_rubrics:
         bundled = Path(__file__).parent / "rubrics" / bundled_rubrics[role_key]
@@ -406,7 +406,7 @@ def _load_inputs(
     include_project_dates = include_project_dates or cardboard_backend
     peeko = role_key in {"peeko", "peeko2"}
     safegold = role_key == "safegold"
-    preserve_cardboard_evidence = role_key == CARDBOARD_ROLE_KEY
+    preserve_cardboard_evidence = role_key in CARDBOARD_RUBRICS
     try:
         if json_upload is not None:
             candidates = _candidates_from_json_text(
@@ -534,7 +534,7 @@ def _run_matches_role_config(
         return False
     if role_key == CUSTOM_ROLE_KEY:
         return status.get("custom_role_config") == custom_role_config
-    if role_key == CARDBOARD_ROLE_KEY:
+    if role_key in CARDBOARD_RUBRICS:
         try:
             return (run_dir(run_id) / "rubric.md").read_text(encoding="utf-8") == (rubric_text or "").replace("\r\n", "\n")
         except OSError:
@@ -1136,6 +1136,12 @@ def _show_downloads(run_id: str) -> None:
         )
     st.subheader("Completed Output")
     _display_table(fixed_rows)
+    if role.key == CARDBOARD_SOCIAL_ROLE_KEY:
+        with st.expander("Reviewer context (unscored)"):
+            _display_table([
+                {column: row.get(column, "") for column in ("Candidate", "Profile URL", *SOCIAL_CONTEXT_COLUMNS)}
+                for row in rows
+            ])
 
 
 def _rows_to_csv_bytes(rows: list[dict[str, Any]], columns: list[str]) -> bytes:

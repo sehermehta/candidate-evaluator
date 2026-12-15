@@ -5,16 +5,16 @@ import re
 import unicodedata
 
 from . import safegold_performance_marketer as safegold_marketing
-from .cardboard import CARDBOARD_ROLE_KEY, build_cardboard_role
+from .cardboard import CARDBOARD_RUBRICS, build_cardboard_role
 from .roles import (
     CARDBOARD_BACKEND_CAPABILITIES, CARDBOARD_BACKEND_ROLE_KEY, FE_ORANGE_CAPABILITIES, SAFEGOLD_ALLOWED_SCORES, SAFEGOLD_CAPABILITIES, SAFEGOLD_TOTAL, RoleProfile,
 )
 
 
 def rubric_input_issue(rubric_text: str, role: RoleProfile) -> str:
-    if role.key == CARDBOARD_ROLE_KEY:
+    if role.key in CARDBOARD_RUBRICS:
         try:
-            rubric_role = build_cardboard_role(rubric_text)
+            rubric_role = build_cardboard_role(rubric_text, role_key=role.key)
         except ValueError as exc:
             return str(exc)
         if (rubric_role.criterion_ids, rubric_role.category_scores, rubric_role.allowed_scores) != (
