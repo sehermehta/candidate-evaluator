@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from . import safegold_performance_marketer as safegold_marketing
+from . import lucio_visual, safegold_performance_marketer as safegold_marketing
 from .cardboard import CARDBOARD_ROLE_KEY, build_cardboard_role
 from .roles import (
     CARDBOARD_BACKEND_CAPABILITIES, CARDBOARD_BACKEND_ROLE_KEY, FE_ORANGE_CAPABILITIES, SAFEGOLD_ALLOWED_SCORES, SAFEGOLD_CAPABILITIES, SAFEGOLD_TOTAL, RoleProfile,
@@ -12,6 +12,8 @@ from .roles import (
 
 
 def rubric_input_issue(rubric_text: str, role: RoleProfile) -> str:
+    if role.key == lucio_visual.ROLE_KEY:
+        return lucio_visual.rubric_issue(rubric_text)
     if role.key == CARDBOARD_ROLE_KEY:
         try:
             rubric_role = build_cardboard_role(rubric_text)

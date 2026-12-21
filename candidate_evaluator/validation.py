@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
-from . import safegold_performance_marketer as safegold_marketing
+from . import lucio_visual, safegold_performance_marketer as safegold_marketing
 from .cardboard import CARDBOARD_ROLE_KEY, finalize_cardboard_row
 from .roles import CARDBOARD_BACKEND_ROLE_KEY, COPYWRITER_ROLE_KEY, RoleProfile, get_role_profile
 
@@ -210,7 +210,15 @@ def apply_calculated_fields(
         return scoring.calculate_grading(
             {key: row[key] for key in scoring.grading_schema()["required"] if key in row}, candidate, date.today(),
         )
+    if role.key == lucio_visual.ROLE_KEY:
+        for column, allowed in role.allowed_scores.items():
+            value = row.get(column)
+            if type(value) is not int or value not in allowed:
+                raise ValueError(f"{column} must be a JSON integer from {sorted(allowed)}.")
     calculated = finalize_cardboard_row(row, candidate, role) if role.key == CARDBOARD_ROLE_KEY else dict(row)
+    if role.key == lucio_visual.ROLE_KEY:
+        calculated["Candidate"] = candidate.get("candidate_name", "")
+        calculated["Profile URL"] = candidate.get("linkedin_url", "")
     if role.key == safegold_marketing.ROLE_KEY:
         calculated[role.total_column] = safegold_marketing.calculate_total(calculated)
         calculated[safegold_marketing.AUDIT] = safegold_marketing.assessed_audit(

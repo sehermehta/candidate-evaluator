@@ -105,7 +105,7 @@ def normalize_candidate(
     profile: dict[str, Any], index: int, *, head_sales: bool = False,
     include_project_dates: bool = False, peeko: bool = False, safegold: bool = False,
     safegold_marketing: bool = False, lucio: bool = False, lucio_copywriter: bool = False,
-    preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False,
+    preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False, visual_designer: bool = False,
 ) -> dict[str, Any]:
     specifics = _linkedin_specifics(profile)
     experience_items, current_positions = _experience_items(profile, specifics)
@@ -203,6 +203,18 @@ def normalize_candidate(
             *_normalize_writing_entries(profile, specifics, "writingSamples", "writing_samples"),
             *_normalize_writing_entries(profile, specifics, "featured", "featuredItems", "featured_items"),
         ]
+    if visual_designer:
+        candidate["headline"] = candidate["headline"] or _clean(specifics.get("headline"))
+        candidate["about"] = candidate["about"] or _first_nonempty(
+            specifics.get("about"), specifics.get("summary"), specifics.get("bio"),
+        )
+        candidate["visual_featured"] = _normalize_writing_entries(
+            profile, specifics, "featured", "featuredItems", "featured_items", include_strings=True,
+        )
+        candidate["visual_certifications"] = _normalize_writing_entries(
+            profile, specifics, "certifications", "licensesAndCertifications", "licenses_and_certifications",
+            include_strings=True,
+        )
     if preserve_cardboard_evidence:
         from .cardboard_evidence import extract_cardboard_evidence
 
@@ -214,14 +226,14 @@ def normalize_candidate(
 def normalize_candidates(
     profiles: list[dict[str, Any]], *, head_sales: bool = False,
     include_project_dates: bool = False, peeko: bool = False, safegold: bool = False,
-    safegold_marketing: bool = False, lucio: bool = False, lucio_copywriter: bool = False, preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False,
+    safegold_marketing: bool = False, lucio: bool = False, lucio_copywriter: bool = False, preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False, visual_designer: bool = False,
 ) -> list[dict[str, Any]]:
     candidates = [
         normalize_candidate(
             profile, index, head_sales=head_sales, include_project_dates=include_project_dates,
             peeko=peeko, safegold=safegold, safegold_marketing=safegold_marketing, lucio=lucio,
             lucio_copywriter=lucio_copywriter, preserve_cardboard_evidence=preserve_cardboard_evidence,
-            cardboard_backend=cardboard_backend,
+            cardboard_backend=cardboard_backend, visual_designer=visual_designer,
         )
         for index, profile in enumerate(profiles)
     ]
@@ -523,11 +535,13 @@ def _normalize_projects(value: Any, *, include_dates: bool = False) -> list[dict
 
 
 def _normalize_writing_entries(
-    profile: dict[str, Any], specifics: dict[str, Any], *keys: str
+    profile: dict[str, Any], specifics: dict[str, Any], *keys: str, include_strings: bool = False
 ) -> list[dict[str, str]]:
     items = _first_list(*(source.get(key) for source in (profile, specifics) for key in keys))
     entries = []
     for item in items:
+        if include_strings and isinstance(item, str):
+            item = {"title": item}
         if not isinstance(item, dict):
             continue
         date_text = _format_date(_first_raw(item, "publishedDate", "published_date", "date"))
@@ -889,7 +903,7 @@ def _is_unipile_profile(profile: dict[str, Any], head_sales: bool) -> bool:
 
 
 def _nested_value(
-    profile: dict[str, Any], specifics: dict[str, Any], *keys: str
+    profile: dict[str, Any], specifics: dict[str, Any], *keys: str, include_strings: bool = False
 ) -> tuple[Any, bool]:
     for container in (profile, specifics):
         for key in keys:
