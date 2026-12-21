@@ -10,6 +10,7 @@ from openai import OpenAI
 
 from .cardboard import CARDBOARD_RUBRICS, cardboard_evidence_for_role, cardboard_output_schema
 from .evidence import custom_evidence_payload
+from . import lucio_visual
 from .extractor import merge_duplicate_experiences
 from .providers import DEEPSEEK_PROVIDER_KEY, DEFAULT_PROVIDER_KEY, ProviderProfile, get_provider
 from . import safegold_performance_marketer as safegold_marketing
@@ -366,6 +367,21 @@ def _candidate_payload(candidate: dict[str, Any], role: RoleProfile) -> dict[str
             "Candidate": candidate.get("candidate_name", ""),
             "Profile URL": candidate.get("linkedin_url", ""),
             **cardboard_evidence_for_role(evidence, role.key),
+        }
+    if role.key == lucio_visual.ROLE_KEY:
+        experiences = merge_duplicate_experiences(candidate.get("experiences") or [])
+        return {
+            "Headline": candidate.get("headline", ""),
+            "About": candidate.get("about", ""),
+            "Experience": [
+                {field: experience[field] for field in ("position_or_title", "description", "experience_skills")
+                 if experience.get(field)}
+                for experience in experiences
+            ],
+            "Skills": candidate.get("skills") or [],
+            "Projects": candidate.get("projects") or [],
+            "Featured": candidate.get("visual_featured") or [],
+            "Certifications": candidate.get("visual_certifications") or [],
         }
     experiences = candidate.get("experiences") or []
     if role.key in {"backend", "ai_engineer_trj", "head_sales", "zeiss_visiogen", "peeko", "peeko2", "sde3", "fe_orange", "safegold", "lucio", COPYWRITER_ROLE_KEY, CARDBOARD_BACKEND_ROLE_KEY}:

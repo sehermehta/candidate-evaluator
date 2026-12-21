@@ -42,6 +42,7 @@ from candidate_evaluator.progress import (
     set_current,
 )
 from candidate_evaluator.providers import DEEPSEEK_PROVIDER_KEY, DEFAULT_PROVIDER_KEY, get_provider, provider_options
+from candidate_evaluator import lucio_visual
 from candidate_evaluator.cardboard import CARDBOARD_RUBRICS, CARDBOARD_SOCIAL_ROLE_KEY, SOCIAL_CONTEXT_COLUMNS
 from candidate_evaluator.rubric_contract import rubric_input_issue
 from candidate_evaluator.roles import (
@@ -384,6 +385,7 @@ def _default_rubric_path(role_key: str) -> str:
         "safegold": "safegold.md",
         "lucio": "lucio.md",
         COPYWRITER_ROLE_KEY: "lucio_copywriter.md",
+        lucio_visual.ROLE_KEY: "lucio_visual_designer.md",
         **{key: path.name for key, path in CARDBOARD_RUBRICS.items()},
     }
     if role_key in bundled_rubrics:
@@ -407,17 +409,18 @@ def _load_inputs(
     peeko = role_key in {"peeko", "peeko2"}
     safegold = role_key == "safegold"
     preserve_cardboard_evidence = role_key in CARDBOARD_RUBRICS
+    visual_designer = role_key == lucio_visual.ROLE_KEY
     try:
         if json_upload is not None:
             candidates = _candidates_from_json_text(
                 json_upload.getvalue().decode("utf-8-sig"), head_sales, include_project_dates, peeko, safegold,
-                safegold_marketing, lucio, lucio_copywriter, preserve_cardboard_evidence, cardboard_backend,
+                safegold_marketing, lucio, lucio_copywriter, preserve_cardboard_evidence, cardboard_backend, visual_designer,
             )
         elif sample_path:
             path = Path(sample_path)
             candidates = _candidates_from_json_path(
                 str(path), path.stat().st_mtime_ns, head_sales, include_project_dates, peeko, safegold,
-                safegold_marketing, lucio, lucio_copywriter, preserve_cardboard_evidence, cardboard_backend,
+                safegold_marketing, lucio, lucio_copywriter, preserve_cardboard_evidence, cardboard_backend, visual_designer,
             )
     except Exception as exc:
         st.error(f"Could not read LinkedIn JSON: {exc}")
@@ -436,14 +439,14 @@ def _load_inputs(
 def _candidates_from_json_text(
     text: str, head_sales: bool, include_project_dates: bool = False,
     peeko: bool = False, safegold: bool = False, safegold_marketing: bool = False, lucio: bool = False,
-    lucio_copywriter: bool = False, preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False,
+    lucio_copywriter: bool = False, preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False, visual_designer: bool = False,
 ) -> list[dict[str, Any]]:
     return normalize_candidates(
         load_profiles_from_text(text, head_sales=head_sales), head_sales=head_sales,
         include_project_dates=include_project_dates, peeko=peeko, safegold=safegold,
         safegold_marketing=safegold_marketing, lucio=lucio, lucio_copywriter=lucio_copywriter,
         preserve_cardboard_evidence=preserve_cardboard_evidence,
-        cardboard_backend=cardboard_backend,
+        cardboard_backend=cardboard_backend, visual_designer=visual_designer,
     )
 
 
@@ -451,14 +454,14 @@ def _candidates_from_json_text(
 def _candidates_from_json_path(
     path: str, mtime_ns: int, head_sales: bool, include_project_dates: bool = False,
     peeko: bool = False, safegold: bool = False, safegold_marketing: bool = False, lucio: bool = False,
-    lucio_copywriter: bool = False, preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False,
+    lucio_copywriter: bool = False, preserve_cardboard_evidence: bool = False, cardboard_backend: bool = False, visual_designer: bool = False,
 ) -> list[dict[str, Any]]:
     return normalize_candidates(
         load_profiles(path, head_sales=head_sales), head_sales=head_sales,
         include_project_dates=include_project_dates, peeko=peeko, safegold=safegold,
         safegold_marketing=safegold_marketing, lucio=lucio, lucio_copywriter=lucio_copywriter,
         preserve_cardboard_evidence=preserve_cardboard_evidence,
-        cardboard_backend=cardboard_backend,
+        cardboard_backend=cardboard_backend, visual_designer=visual_designer,
     )
 
 
