@@ -7,7 +7,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
 from . import lucio_visual, safegold_performance_marketer as safegold_marketing
-from .cardboard import CARDBOARD_ROLE_KEY, finalize_cardboard_row
+from .cardboard import CARDBOARD_RUBRICS, finalize_cardboard_row
 from .roles import CARDBOARD_BACKEND_ROLE_KEY, COPYWRITER_ROLE_KEY, RoleProfile, get_role_profile
 
 
@@ -215,7 +215,7 @@ def apply_calculated_fields(
             value = row.get(column)
             if type(value) is not int or value not in allowed:
                 raise ValueError(f"{column} must be a JSON integer from {sorted(allowed)}.")
-    calculated = finalize_cardboard_row(row, candidate, role) if role.key == CARDBOARD_ROLE_KEY else dict(row)
+    calculated = finalize_cardboard_row(row, candidate, role) if role.key in CARDBOARD_RUBRICS else dict(row)
     if role.key == lucio_visual.ROLE_KEY:
         calculated["Candidate"] = candidate.get("candidate_name", "")
         calculated["Profile URL"] = candidate.get("linkedin_url", "")
@@ -278,7 +278,7 @@ def apply_calculated_fields(
         if _is_number(months) and float(months) >= 0:
             calculated[column] = _format_years_and_months(int(float(months)))
 
-    if role.key == CARDBOARD_ROLE_KEY:
+    if role.key in CARDBOARD_RUBRICS:
         return calculated
 
     experiences = candidate.get("experiences") or []
