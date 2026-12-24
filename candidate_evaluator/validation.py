@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from . import lucio_visual, safegold_performance_marketer as safegold_marketing
 from .cardboard import CARDBOARD_RUBRICS, finalize_cardboard_row
-from .roles import CARDBOARD_BACKEND_ROLE_KEY, COPYWRITER_ROLE_KEY, RoleProfile, get_role_profile
+from .roles import CARDBOARD_BACKEND_ROLE_KEY, COPYWRITER_ROLE_KEY, EY_JAVA_ROLE_KEY, EY_JAVA_MONTHS, RoleProfile, get_role_profile
 
 
 SDE3_RATIONALE_MAX_WORDS = 150
@@ -40,6 +40,8 @@ def normalize_rationale_row(
     """Cap rationale for roles with export-time limits, preserving numeric scores."""
     role = _resolve_role(role_or_key)
     normalized = dict(row)
+    if role.key == EY_JAVA_ROLE_KEY and isinstance(normalized.get("Score Reason"), str):
+        normalized["Score Reason"] = limit_rationale(normalized["Score Reason"], role.rationale_max_words)
     if role.key in {"sde3", "fe_orange", "safegold", safegold_marketing.ROLE_KEY, CARDBOARD_BACKEND_ROLE_KEY} and "Score Rationale" in normalized:
         normalized["Score Rationale"] = limit_rationale(
             str(normalized["Score Rationale"] or ""), max_words=role.rationale_max_words
@@ -168,7 +170,7 @@ def coerce_fixed_row(row: dict[str, Any], role_or_key: str | RoleProfile = "desi
         list(role.category_scores)
         + list(role.component_score_maxima)
         + [role.total_column]
-        + (role.ranking_tiebreaker_columns or [])
+        + [column for column in (role.ranking_tiebreaker_columns or []) if column not in (role.column_enums or {})]
     )
     for column in numeric_columns:
         if fixed[column] != "":
@@ -239,7 +241,13 @@ def apply_calculated_fields(
 
         normalize_grading(calculated, role.allowed_scores)
 
-    if role.key == CARDBOARD_BACKEND_ROLE_KEY:
+    if role.key == EY_JAVA_ROLE_KEY:
+        months = calculated.get(EY_JAVA_MONTHS)
+        if type(months) is not int or months < 0:
+            raise ValueError(f"{EY_JAVA_MONTHS} must be a nonnegative JSON integer.")
+        if not isinstance(calculated.get("Score Reason"), str) or not calculated["Score Reason"].strip():
+            raise ValueError("Score Reason must be nonempty text.")
+    if role.key in {CARDBOARD_BACKEND_ROLE_KEY, EY_JAVA_ROLE_KEY}:
         from .dates import prepare_experience_dates
 
         for column, maximum in role.component_score_maxima.items():
@@ -249,10 +257,14 @@ def apply_calculated_fields(
         for column, allowed in (role.column_enums or {}).items():
             if calculated.get(column) not in allowed:
                 raise ValueError(f"{column} must be Yes or No.")
-        dated_records = [*(candidate.get("experiences") or []), *(candidate.get("projects") or [])]
+        dated_records = list(candidate.get("experiences") or [])
+        warning_column = "Date Warning"
+        if role.key == CARDBOARD_BACKEND_ROLE_KEY:
+            dated_records.extend(candidate.get("projects") or [])
+            warning_column = "Date-Quality Warning"
         if any(record["calculated_dates"]["date_quality_warning"]
                for record in prepare_experience_dates(dated_records, date.today())):
-            calculated["Date-Quality Warning"] = "Yes"
+            calculated[warning_column] = "Yes"
 
     for category_column, rule in (role.component_scoring or {}).items():
         component_values = [calculated.get(column) for column in rule.columns]

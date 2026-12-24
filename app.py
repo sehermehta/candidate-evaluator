@@ -47,6 +47,7 @@ from candidate_evaluator.cardboard import CARDBOARD_RUBRICS, CARDBOARD_SOCIAL_RO
 from candidate_evaluator.rubric_contract import rubric_input_issue
 from candidate_evaluator.roles import (
     CARDBOARD_BACKEND_ROLE_KEY,
+    EY_JAVA_ROLE_KEY,
     COPYWRITER_ROLE_KEY,
     CUSTOM_EVIDENCE_SOURCES,
     CUSTOM_ROLE_KEY,
@@ -381,6 +382,7 @@ def _default_rubric_path(role_key: str) -> str:
         "sde3": "sde3.md",
         "fe_orange": "fe_orange.md",
         CARDBOARD_BACKEND_ROLE_KEY: "cardboard_backend.md",
+        EY_JAVA_ROLE_KEY: "ey_java_full_stack.md",
         "peeko2": "peeko2.md",
         "safegold": "safegold.md",
         "lucio": "lucio.md",
@@ -406,6 +408,7 @@ def _load_inputs(
     include_project_dates = role_key in {"fe_orange", "lucio", COPYWRITER_ROLE_KEY} or safegold_marketing
     cardboard_backend = role_key == CARDBOARD_BACKEND_ROLE_KEY
     include_project_dates = include_project_dates or cardboard_backend
+    cardboard_backend = cardboard_backend or role_key == EY_JAVA_ROLE_KEY
     peeko = role_key in {"peeko", "peeko2"}
     safegold = role_key == "safegold"
     preserve_cardboard_evidence = role_key in CARDBOARD_RUBRICS

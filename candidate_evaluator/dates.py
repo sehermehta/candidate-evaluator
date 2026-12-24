@@ -60,7 +60,7 @@ class _ProfileDate:
 
 
 def prepare_experience_dates(
-    experiences: list[dict[str, Any]], evaluation_date: date
+    experiences: list[dict[str, Any]], evaluation_date: date, *, year_only_end_month: int = 1
 ) -> list[dict[str, Any]]:
     """Return copies with date facts, leaving source fields untouched.
 
@@ -74,12 +74,14 @@ def prepare_experience_dates(
     text also establishes current employment.
     """
     return [
-        {**experience, "calculated_dates": _calculate_dates(experience, evaluation_date)}
+        {**experience, "calculated_dates": _calculate_dates(experience, evaluation_date, year_only_end_month=year_only_end_month)}
         for experience in experiences
     ]
 
 
-def _calculate_dates(experience: dict[str, Any], evaluation_date: date) -> dict[str, Any]:
+def _calculate_dates(
+    experience: dict[str, Any], evaluation_date: date, *, year_only_end_month: int = 1,
+) -> dict[str, Any]:
     result: dict[str, Any] = {
         "duration_months": None,
         "months_since_end": None,
@@ -115,9 +117,9 @@ def _calculate_dates(experience: dict[str, Any], evaluation_date: date) -> dict[
         return result
 
     if end:
-        end_month = end.month if end.month is not None else 1
-        result["months_since_end"] = (
-            (evaluation_date.year - end.year) * 12 + evaluation_date.month - end_month
+        end_month = end.month if end.month is not None else year_only_end_month
+        result["months_since_end"] = max(
+            0, (evaluation_date.year - end.year) * 12 + evaluation_date.month - end_month
         )
 
     written_months = _parse_duration(experience.get("duration"))
@@ -143,7 +145,8 @@ def _calculate_dates(experience: dict[str, Any], evaluation_date: date) -> dict[
         result.update(
             duration_months=(6 if start.year == end.year else 12 * (end.year - start.year - 1) + 8),
             basis=(
-                "year_only_estimate; recency uses conservative year boundary"
+                "year_only_estimate; recency uses "
+                + ("June" if year_only_end_month == 6 else "conservative year boundary")
                 + ("; written_duration_conflict" if written_conflict else "")
             ),
         )

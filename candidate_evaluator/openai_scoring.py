@@ -14,7 +14,7 @@ from . import lucio_visual
 from .extractor import merge_duplicate_experiences
 from .providers import DEEPSEEK_PROVIDER_KEY, DEFAULT_PROVIDER_KEY, ProviderProfile, get_provider
 from . import safegold_performance_marketer as safegold_marketing
-from .roles import CARDBOARD_BACKEND_ROLE_KEY, COPYWRITER_ROLE_KEY, RoleProfile, get_role_profile
+from .roles import CARDBOARD_BACKEND_ROLE_KEY, COPYWRITER_ROLE_KEY, EY_JAVA_ROLE_KEY, EY_JAVA_MONTHS, RoleProfile, get_role_profile
 from .rubric_contract import rubric_input_issue
 
 BATCH_SIZE = 5
@@ -384,9 +384,9 @@ def _candidate_payload(candidate: dict[str, Any], role: RoleProfile) -> dict[str
             "Certifications": candidate.get("visual_certifications") or [],
         }
     experiences = candidate.get("experiences") or []
-    if role.key in {"backend", "ai_engineer_trj", "head_sales", "zeiss_visiogen", "peeko", "peeko2", "sde3", "fe_orange", "safegold", "lucio", COPYWRITER_ROLE_KEY, CARDBOARD_BACKEND_ROLE_KEY}:
+    if role.key in {"backend", "ai_engineer_trj", "head_sales", "zeiss_visiogen", "peeko", "peeko2", "sde3", "fe_orange", "safegold", "lucio", COPYWRITER_ROLE_KEY, CARDBOARD_BACKEND_ROLE_KEY, EY_JAVA_ROLE_KEY}:
         experiences = merge_duplicate_experiences(
-            experiences, preserve_employment_details=role.key in {"peeko", "peeko2", "safegold", "lucio", COPYWRITER_ROLE_KEY, CARDBOARD_BACKEND_ROLE_KEY}
+            experiences, preserve_employment_details=role.key in {"peeko", "peeko2", "safegold", "lucio", COPYWRITER_ROLE_KEY, CARDBOARD_BACKEND_ROLE_KEY, EY_JAVA_ROLE_KEY}
         )
     candidate = {**candidate, "experiences": experiences}
     payload = {
@@ -419,15 +419,18 @@ def _candidate_payload(candidate: dict[str, Any], role: RoleProfile) -> dict[str
             {field: experience.get(field) for field in role.experience_fields if field in experience}
             for experience in filtered_payload["experiences"]
         ]
-    if role.key in {"sde3", "fe_orange", CARDBOARD_BACKEND_ROLE_KEY} and filtered_payload.get("experiences"):
+    if role.key in {"sde3", "fe_orange", CARDBOARD_BACKEND_ROLE_KEY, EY_JAVA_ROLE_KEY} and filtered_payload.get("experiences"):
         from .dates import prepare_experience_dates
 
-        filtered_payload["experiences"] = prepare_experience_dates(filtered_payload["experiences"], date.today())
+        filtered_payload["experiences"] = prepare_experience_dates(
+            filtered_payload["experiences"], date.today(),
+            year_only_end_month=6 if role.key == EY_JAVA_ROLE_KEY else 1,
+        )
     if role.key in {"fe_orange", CARDBOARD_BACKEND_ROLE_KEY} and filtered_payload.get("Projects"):
         from .dates import prepare_experience_dates
 
         filtered_payload["Projects"] = prepare_experience_dates(filtered_payload["Projects"], date.today())
-    if role.key == CARDBOARD_BACKEND_ROLE_KEY:
+    if role.key in {CARDBOARD_BACKEND_ROLE_KEY, EY_JAVA_ROLE_KEY}:
         for key in ("LinkedIn Profile ID", "LinkedIn URL", "Candidate Name"):
             filtered_payload.pop(key)
     if role.key == COPYWRITER_ROLE_KEY:
@@ -587,6 +590,8 @@ def _grading_properties(role: RoleProfile, columns: list[str]) -> dict[str, Any]
             properties[column] = {"type": "string", "enum": role.evidence_confidence_values}
         elif role.column_enums and column in role.column_enums:
             properties[column] = {"type": "string", "enum": role.column_enums[column]}
+        elif role.key == EY_JAVA_ROLE_KEY and column == EY_JAVA_MONTHS:
+            properties[column] = {"type": "integer", "minimum": 0}
         elif column in (role.ranking_tiebreaker_columns or []):
             properties[column] = {"type": "number", "minimum": 0}
         elif column.endswith("— Months"):
