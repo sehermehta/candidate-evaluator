@@ -7,7 +7,7 @@ import unicodedata
 from . import lucio_visual, safegold_performance_marketer as safegold_marketing
 from .cardboard import CARDBOARD_RUBRICS, build_cardboard_role
 from .roles import (
-    CARDBOARD_BACKEND_CAPABILITIES, CARDBOARD_BACKEND_ROLE_KEY, FE_ORANGE_CAPABILITIES, SAFEGOLD_ALLOWED_SCORES, SAFEGOLD_CAPABILITIES, SAFEGOLD_TOTAL, RoleProfile,
+    CARDBOARD_BACKEND_CAPABILITIES, CARDBOARD_BACKEND_ROLE_KEY, EY_JAVA_CAPABILITIES, EY_JAVA_ROLE_KEY, FE_ORANGE_CAPABILITIES, SAFEGOLD_ALLOWED_SCORES, SAFEGOLD_CAPABILITIES, SAFEGOLD_TOTAL, RoleProfile,
 )
 
 
@@ -28,7 +28,8 @@ def rubric_input_issue(rubric_text: str, role: RoleProfile) -> str:
         return safegold_marketing.rubric_issue(rubric_text)
     if role.key == "safegold":
         return _safegold_rubric_issue(rubric_text)
-    if role.key == CARDBOARD_BACKEND_ROLE_KEY:
+    if role.key in {CARDBOARD_BACKEND_ROLE_KEY, EY_JAVA_ROLE_KEY}:
+        capabilities = EY_JAVA_CAPABILITIES if role.key == EY_JAVA_ROLE_KEY else CARDBOARD_BACKEND_CAPABILITIES
         rows = {}
         for line in rubric_text.splitlines():
             cells = [cell.strip().strip("*").strip() for cell in line.strip().strip("|").split("|")]
@@ -38,11 +39,11 @@ def rubric_input_issue(rubric_text: str, role: RoleProfile) -> str:
             match = re.fullmatch(r"[x×]\s*(\d+(?:\.\d+)?)", multiplier, re.IGNORECASE)
             if match and maximum.isdigit():
                 if name in rows:
-                    return f"The Cardboard Backend rubric repeats the capability {name}."
+                    return f"The selected rubric repeats the capability {name}."
                 rows[name] = (int(maximum), float(match[1]))
-        expected = {name: (maximum, multiplier) for name, maximum, multiplier in CARDBOARD_BACKEND_CAPABILITIES}
+        expected = {name: (maximum, multiplier) for name, maximum, multiplier in capabilities}
         if rows != expected:
-            return "The Cardboard Backend rubric must retain the four configured capability maxima and multipliers."
+            return f"The {role.label} rubric must retain the configured capability maxima and multipliers."
         return ""
     if role.key == "fe_orange":
         return _fe_orange_rubric_issue(rubric_text)
